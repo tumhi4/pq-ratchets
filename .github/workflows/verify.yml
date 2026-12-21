@@ -1,7 +1,7 @@
-name: Check Falcon normalization
+name: Check Quorum quotient
 on:
   push:
-    branches: [verify-falcon]
+    branches: [verify-quorum]
 permissions:
   contents: read
 jobs:
@@ -26,11 +26,12 @@ jobs:
           persist-credentials: false
       - run: bash verifier/github/build-ratchet-v1.sh
       - run: |
-          jq -e '.ratchets[] | select(.id=="ethfalcon-normalize512-evm")' problem/.open-math/open-policy.json > config.json
+          jq -e '.ratchets[] | select(.id=="quorum-precomputed-quotient-evm")' problem/.open-math/open-policy.json > config.json
           free -m
           docker events --filter event=oom --format '{{.Time}} {{.Action}} {{.Actor.ID}}' &
           watcher=$!
           trap 'kill "$watcher" || true' EXIT
           python3 verifier/scripts/verify_ratchet.py --checker evm-equivalence-v1 --artifact artifact.json --ratchet-config config.json --output result.json
-          jq -e '.production_verified and .ratchet.metric_value <= 49622' result.json
+          jq -e '.production_verified and .ratchet.metric_value <= 1496' result.json
+
 
