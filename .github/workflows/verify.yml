@@ -1,0 +1,31 @@
+name: Check Falcon normalization
+on:
+  push:
+    branches: [verify-falcon]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: MuncleUscles/pnp.fun
+          ref: 19787f3c1af2b281d9c8ca262c1372dcdf1781c6
+          path: verifier
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: MuncleUscles/pq-ratchets
+          ref: 3084be5f2e44496aa0a8a0011482b6919e8cd0f9
+          path: problem
+          persist-credentials: false
+      - run: bash verifier/github/build-ratchet-v1.sh
+      - run: |
+          jq -e '.ratchets[] | select(.id=="ethfalcon-normalize512-evm")' problem/.open-math/open-policy.json > config.json
+          python3 verifier/scripts/verify_ratchet.py --checker evm-equivalence-v1 --artifact artifact.json --ratchet-config config.json --output result.json
+          jq -e '.production_verified and .ratchet.metric_value <= 49622' result.json
